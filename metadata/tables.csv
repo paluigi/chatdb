@@ -1,0 +1,6 @@
+table_name,description,synonyms
+categories,Product grouping used for reporting,segments
+customers,Registered customer accounts with country and signup date,users
+order_items,One row per product line within an order,line_items
+orders,One row per customer order header,purchase_headers
+products,Catalog of sellable products with current list price,catalog

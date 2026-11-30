@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ session.title }} — ChatDB{% endblock %}
+{% block content %}
+<section class="chat-workspace">
+  {% if metadata_error %}
+  <div class="error-banner" role="alert">
+    Schema metadata could not be loaded: {{ metadata_error }}.
+    Fix the target database or metadata files, then use “Reload metadata” in the sidebar.
+  </div>
+  {% endif %}
+
+  <div id="chat-log" class="chat-log">
+    {% if message_pairs %}
+      {% for pair in message_pairs %}
+        {% include "partials/message_pair.html" %}
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">
+        <h3>Ask your data anything</h3>
+        <p>Questions are translated into read-only SQL, executed safely, and previewed below.
+           Every query returns at most {{ settings.max_returned_rows }} rows.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <form class="chat-input-bar"
+        hx-post="/chats/{{ session.id }}/messages"
+        hx-target="#chat-log" hx-swap="beforeend show:bottom"
+        hx-indicator="#send-indicator"
+        hx-on::after-request="if (event.detail.successful) this.reset()">
+    <input type="text" name="question" autocomplete="off" required
+           placeholder="Ask a question about your data…" aria-label="Your question">
+    <button type="submit">Ask</button>
+    <span id="send-indicator" class="htmx-indicator spinner" aria-hidden="true"></span>
+  </form>
+  <p class="row-limit-notice">
+    System limit: queries return at most <strong>{{ settings.max_returned_rows }}</strong> rows
+    (previewing first {{ settings.preview_rows }}).
+  </p>
+</section>
+{% endblock %}

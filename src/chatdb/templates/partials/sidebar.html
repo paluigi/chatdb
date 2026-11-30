@@ -1,0 +1,26 @@
+<div id="sidebar-content"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <header class="sidebar-header">
+    <strong class="brand">ChatDB</strong>
+    <button class="new-chat" hx-post="/chats/new" hx-swap="none" title="Start a new chat">+ New chat</button>
+  </header>
+
+  <nav class="session-list" aria-label="Chat sessions">
+    {% for session in sessions %}
+    <article class="session-item{% if session.id == active_session_id %} active{% endif %}">
+      <a class="session-link" href="/chats/{{ session.id }}">{{ session.title }}</a>
+      <button class="delete-chat" aria-label="Delete chat" title="Delete chat"
+              hx-delete="/chats/{{ session.id }}"
+              hx-target="closest article" hx-swap="outerHTML swap:200ms"
+              hx-confirm="Delete this chat and its history?">&#10005;</button>
+    </article>
+    {% else %}
+    <p class="muted">No chats yet.</p>
+    {% endfor %}
+  </nav>
+
+  <footer class="sidebar-footer">
+    <span class="badge" id="metadata-badge">{{ metadata_label }}</span>
+    <button class="secondary outline reload-metadata" hx-post="/metadata/reload"
+            hx-target="#metadata-badge" hx-swap="outerHTML">Reload metadata</button>
+  </footer>
+</div>
