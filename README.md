@@ -46,15 +46,62 @@ Open http://127.0.0.1:8000 and ask e.g. *"What was the revenue per month in
 
 ## Docker
 
+A prebuilt image for `linux/amd64` and `linux/arm64` is on Docker Hub:
+
 ```bash
-uv run python scripts/make_sample_db.py          # sample DB into ./data
-docker compose up --build                        # app on http://localhost:8000
+docker pull paluigi/chatdb:v0.1.0
 ```
 
-The container reaches an Ollama server on the host via
-`http://host.docker.internal:11434/v1` (wired for Linux with `host-gateway`).
-Point `DATABASE_URL`/`LLM_*` at your real infrastructure to move beyond the
-sample.
+[`docker-compose.yml`](docker-compose.yml) is a complete deployment example: it
+lists every setting ChatDB reads, the four required ones included.
+
+```bash
+uv run python scripts/make_sample_db.py  # demo SQLite database into ./data (needs Python and uv)
+docker compose up                         # app on http://localhost:8000
+```
+
+Any setting can be overridden without editing the compose file, so secrets stay
+out of it: set it in the shell, or in an env file passed with `--env-file`:
+
+```bash
+cat > .env.docker <<'EOF'   # only the settings you want to change; never commit it
+LLM_BASE_URL=http://host.docker.internal:11434/v1   # Ollama on the host
+LLM_MODEL=qwen2.5-coder
+EOF
+docker compose --env-file .env.docker up
+```
+
+Compose also picks up a plain `.env` next to it. Beware that one written for
+running ChatDB directly on the host — as `.env.example` is — does not fit the
+container unchanged: its `LLM_BASE_URL` points at `localhost`, which inside a
+container is the container itself. That is why the example uses a separate file.
+
+Two things to know when deploying:
+
+- **No authentication.** Anyone who can reach the port can query the database. The
+  compose file binds it to localhost; put a reverse proxy that authenticates in
+  front of it before exposing it further, and connect with a database account that
+  may read only what may be shown.
+- **Ollama on the host.** Ollama listens on `127.0.0.1` by default, which a
+  container cannot reach. Start it with `OLLAMA_HOST=0.0.0.0` (Ollama has no
+  authentication, so keep that port behind a firewall), or point `LLM_BASE_URL` at
+  a hosted endpoint.
+
+To run an image built from this checkout instead of the published one:
+`docker buildx build --load -t paluigi/chatdb:local .`, then change the `image`
+line of the compose file (or replace it with `build: .`).
+
+### Publishing a release
+
+```bash
+docker buildx build --platform linux/amd64,linux/arm64 \
+    --build-arg VERSION=v0.1.0 \
+    --build-arg REVISION="$(git rev-parse HEAD)" \
+    -t paluigi/chatdb:v0.1.0 --push .
+```
+
+Building the ARM64 image on an x86 machine needs emulation, which Docker Desktop
+has built in; on Linux follow Docker's multi-platform documentation to install it.
 
 ## Configuration (environment variables / `.env`)
 
