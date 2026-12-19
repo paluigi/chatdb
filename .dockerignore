@@ -1,0 +1,9 @@
+# An allowlist: only what the Dockerfile copies may enter the build context, so
+# local state, caches and .env never reach the Docker daemon (or a remote one).
+*
+!pyproject.toml
+!uv.lock
+!src
+!README.md
+!LICENSE
+**/__pycache__

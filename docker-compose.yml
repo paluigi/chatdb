@@ -1,0 +1,61 @@
+# ChatDB — deployment example.
+#
+#   docker compose up -d        # then open http://localhost:8000
+#
+# Every setting ChatDB reads is listed under `environment`; only the four marked
+# "required" have no default. Override any of them without editing this file by
+# setting it in the shell or in a `.env` next to this file. Keep secrets there,
+# not in this file.
+#
+# Compose reads that `.env` itself. One written for running ChatDB directly on
+# the host (`.env.example` is) does not fit a container unchanged: its
+# LLM_BASE_URL of http://localhost:11434/v1 points the container at itself. Keep
+# the container's settings in their own file and pass it:
+#
+#   docker compose --env-file .env.docker up -d
+#
+# ChatDB has no login. The port is therefore bound to localhost only; put a
+# reverse proxy that authenticates in front of it before exposing it further.
+
+services:
+  chatdb:
+    image: paluigi/chatdb:v0.1.0 # prebuilt for linux/amd64 and linux/arm64
+    # To run an image built from this checkout instead, replace `image` with `build: .`.
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      # ---- required ------------------------------------------------------------
+      # The database ChatDB may read. It sees one schema: the connection's default.
+      # Use a read-only account that can see only what may be shown.
+      #   PostgreSQL: postgresql+psycopg://USER:PASSWORD@HOST:5432/DBNAME
+      #   MySQL:      mysql+pymysql://USER:PASSWORD@HOST:3306/DBNAME
+      #   SQLite:     sqlite:////app/data/sample_target.db   (the demo database)
+      # A SQLite path is read inside the container, so relative paths start at /app.
+      DATABASE_URL: "${DATABASE_URL:-sqlite:////app/data/sample_target.db}"
+      # Any OpenAI-compatible endpoint: OpenAI, Ollama, vLLM, LiteLLM...
+      # The default is Ollama on the host. Ollama listens on 127.0.0.1 only, which
+      # a container cannot reach: start it with OLLAMA_HOST=0.0.0.0 (it has no
+      # authentication, so keep that port behind a firewall), or use a hosted endpoint.
+      LLM_BASE_URL: "${LLM_BASE_URL:-http://host.docker.internal:11434/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-not-needed}" # "not-needed" for local endpoints
+      LLM_MODEL: "${LLM_MODEL:-qwen2.5-coder}"
+      # ---- optional: shown with their defaults ---------------------------------
+      # true also sends the first PREVIEW_ROWS result rows to the LLM for a summary.
+      SEND_DATA_TO_LLM: "${SEND_DATA_TO_LLM:-false}"
+      # Hard cap on the rows one query may return.
+      MAX_RETURNED_ROWS: "${MAX_RETURNED_ROWS:-5000}"
+      # Rows shown in the chat table.
+      PREVIEW_ROWS: "${PREVIEW_ROWS:-25}"
+      # Self-correction attempts when generated SQL is rejected or fails.
+      MAX_RETRIES: "${MAX_RETRIES:-5}"
+      # Paths inside the container. They must match the volumes below, so they are
+      # not overridable from `.env`.
+      METADATA_DIR: /app/metadata
+      APP_STATE_DIR: /app/data
+    volumes:
+      - ./metadata:/app/metadata:ro # curated metadata: tables.csv, columns.csv, *.md
+      - ./data:/app/data # chat history and cached results (app_state.db)
+    extra_hosts:
+      # Lets Linux containers reach services on the host by name.
+      - "host.docker.internal:host-gateway"

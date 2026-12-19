@@ -1,0 +1,49 @@
+[project]
+name = "chatdb"
+version = "0.1.0"
+description = "Self-hosted natural-language chat interface for strictly read-only SQL database queries"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.34",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0",
+    "psycopg[binary]>=3.2",
+    "pymysql>=1.1",
+    "sqlglot>=26.0",
+    "openai>=1.60",
+    "openpyxl>=3.1",
+    "pydantic-settings>=2.7",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "httpx>=0.28",
+    "ruff>=0.9",
+    "black>=25.1",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/chatdb"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.black]
+line-length = 100

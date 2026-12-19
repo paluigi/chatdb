@@ -1,0 +1,53 @@
+<article class="message-pair">
+  {% if pair.user %}
+  <div class="bubble user-bubble">{{ pair.user.content }}</div>
+  {% endif %}
+
+  {% set m = pair.assistant %}
+  {% if m %}
+  {# A successful query always carries a rows list; error turns never do. #}
+  {% set is_error = m.rows is none %}
+  <div class="bubble assistant-bubble{% if is_error %} error{% endif %}">
+    {% if m.content %}<p class="summary">{{ m.content }}</p>{% endif %}
+
+    {% if m.sql_query %}
+    <details class="sql-accordion">
+      <summary>SQL query</summary>
+      <div class="sql-block">
+        <pre><code>{{ m.sql_query }}</code></pre>
+        <button class="outline copy-sql" type="button"
+                onclick="navigator.clipboard.writeText(this.closest('.sql-block').querySelector('code').textContent).then(() => { this.textContent = 'Copied!'; setTimeout(() => this.textContent = 'Copy SQL', 1500); })">Copy SQL</button>
+      </div>
+    </details>
+    {% endif %}
+
+    {% if m.is_truncated %}
+    <div class="truncation-warning" role="alert">
+      &#9888;&#65039; <strong>Row limit reached:</strong> this query hit the system maximum of
+      <strong>{{ settings.max_returned_rows }} rows</strong>. Additional records were truncated.
+      Narrow your filters (e.g., add a date range or specific category) to view complete results.
+    </div>
+    {% endif %}
+
+    {% if m.rows is not none %}
+    <div class="action-bar">
+      <span class="row-count">Showing {{ m.rows[:settings.preview_rows] | length }} of {{ '{:,}'.format(m.total_rows) }} rows</span>
+      <a class="button download-xlsx" href="/messages/{{ m.id }}/export.xlsx"
+         download>Download Excel (.xlsx)</a>
+    </div>
+    <figure class="table-scroll">
+      <table>
+        <thead>
+          <tr>{% for column in m.columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr>
+        </thead>
+        <tbody>
+          {% for row in m.rows[:settings.preview_rows] %}
+          <tr>{% for column in m.columns %}<td>{{ row[column] }}</td>{% endfor %}</tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </figure>
+    {% endif %}
+  </div>
+  {% endif %}
+</article>

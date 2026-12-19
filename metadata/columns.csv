@@ -1,0 +1,8 @@
+table_name,column_name,description,business_rules,example_values
+orders,status,Fulfillment status of the order,Only 'shipped' and 'delivered' orders count as revenue; exclude 'cancelled' and 'pending',pending|shipped|delivered|cancelled
+orders,order_date,Date the order was placed,ISO date string YYYY-MM-DD,2025-03-14
+order_items,unit_price,Price actually charged at purchase time,May differ from products.unit_price because of discounts,19.99
+order_items,quantity,Number of units purchased in the line,Always >= 1,3
+products,unit_price,Current list price,VAT excluded,9.99
+customers,country,ISO country code of the customer,Use for regional grouping,IT|DE|FR
+customers,signup_date,Date the customer account was created,ISO date string YYYY-MM-DD,2024-08-01
